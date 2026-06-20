@@ -1,0 +1,55 @@
+version: '3.8'
+
+services:
+  db:
+    image: postgres:15-alpine
+    container_name: satcom_postgres
+    restart: always
+    environment:
+      POSTGRES_USER: satcom_user
+      POSTGRES_PASSWORD: satcom_secure_password
+      POSTGRES_DB: satcom_db
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U satcom_user -d satcom_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  web:
+    build: .
+    container_name: satcom_fastapi
+    restart: always
+    ports:
+      - "8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+    volumes:
+      - ./history_logs:/app/outputs
+    environment:
+      - DATABASE_URL=postgresql://satcom_user:satcom_secure_password@db:5432/satcom_db
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+
+  frontend:
+    build: .
+    container_name: satcom_streamlit
+    restart: always
+    command: streamlit run service/frontend.py --server.port=8501 --server.address=0.0.0.0
+    ports:
+      - "8501:8501"
+    depends_on:
+      web:
+        condition: service_healthy
+    environment:
+      - BACKEND_URL=http://web:8000
+
+volumes:
+  postgres_data:

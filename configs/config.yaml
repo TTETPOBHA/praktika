@@ -1,0 +1,17 @@
+database:
+  host: "db"
+  port: 5432
+  user: "satcom_user"
+  password: "satcom_secure_password"
+  name: "satcom_db"
+
+training:
+  batch_size: 32
+  epochs: 15
+  learning_rate: 0.001
+  img_size: 64
+
+models:
+  classes: ["Без помех (AWGN)", "Прицельная помеха", "Заградительная помеха", "Свипирующая помеха", "Импульсная помеха"]
+
+active_model: "custom_cnn"
